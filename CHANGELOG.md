@@ -1,3 +1,10 @@
+## 1.5.0
+
+- Added the opt-in `avoid_try_catch_in_cubit` lint: flags every `try` statement inside a class
+  that extends `Cubit` or `Bloc` from `package:bloc` or `package:flutter_bloc`, including nested
+  closures. It is reported as info and stays off until enabled under
+  `plugins: flutter_clean_lint: diagnostics:`.
+
 ## 1.4.0
 
 - `avoid_hardcoded_style_values` flags a named number only where it flags a literal: a `const`
