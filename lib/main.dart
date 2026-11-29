@@ -5,6 +5,7 @@ import 'src/plugin_name.dart';
 import 'src/rules/avoid_commented_out_code.dart';
 import 'src/rules/avoid_doc_comments_on_private_members.dart';
 import 'src/rules/avoid_hardcoded_style_values.dart';
+import 'src/rules/avoid_try_catch_in_cubit.dart';
 import 'src/rules/insert_line_between_sections.dart';
 import 'src/rules/order_private_methods_by_usage.dart';
 
@@ -21,5 +22,6 @@ class FlutterCleanLintPlugin extends Plugin {
     registry.registerLintRule(OrderPrivateMethodsByUsage());
     registry.registerLintRule(AvoidDocCommentsOnPrivateMembers());
     registry.registerLintRule(AvoidHardcodedStyleValues());
+    registry.registerLintRule(AvoidTryCatchInCubit());
   }
 }
