@@ -358,3 +358,43 @@ class PressedButton extends StatelessWidget {
   }
 }
 ```
+
+## avoid_try_catch_in_cubit
+
+Opt-in lint, reported as info.
+
+### Description:
+
+This rule flags every `try` statement inside a class that extends `Cubit` or `Bloc` from
+`package:bloc` or `package:flutter_bloc`, at the `try` keyword. A `try` in a closure inside the
+class is flagged too. A `try` in a class that does not extend `Cubit` or `Bloc`, such as a
+repository or an adapter, is not flagged.
+
+### Motivation:
+
+A cubit turns outcomes into states. The adapter or the repository catches the error and returns
+its own outcome type, so the cubit reads a result and holds no `try`/`catch`.
+
+### Example:
+
+```dart
+// BAD: The cubit catches the error itself.
+class ProfileCubit extends Cubit<ProfileState> {
+  Future<void> load() async {
+    try { // ← LINT
+      emit(ProfileState.loaded(await _repository.load()));
+    } catch (_) {
+      emit(const ProfileState.failed());
+    }
+  }
+}
+
+// GOOD: The repository returns the outcome; the cubit maps it to a state.
+class ProfileCubit extends Cubit<ProfileState> {
+  Future<void> load() async {
+    final result = await _repository.load();
+
+    emit(result.toState());
+  }
+}
+```
