@@ -6,6 +6,8 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 
+import 'flutter_type.dart';
+
 /// Lints hard-coded colours and style numbers in widget code.
 class AvoidHardcodedStyleValues extends AnalysisRule {
   static const _name = 'avoid_hardcoded_style_values';
@@ -76,8 +78,8 @@ class _CompilationUnitVisitor extends SimpleAstVisitor<void> {
 
     return element.allSupertypes.any(
       (type) =>
-          _isFlutterType(type.element, 'Widget') ||
-          _isFlutterType(type.element, 'State'),
+          isFlutterType(type.element, 'Widget') ||
+          isFlutterType(type.element, 'State'),
     );
   }
 }
@@ -185,7 +187,7 @@ class _StyleValueVisitor extends RecursiveAstVisitor<void> {
       return false;
     }
 
-    return _isFlutterType(constructorName.type.element, 'Color');
+    return isFlutterType(constructorName.type.element, 'Color');
   }
 
   bool _isPaletteColor(Identifier palette, SimpleIdentifier color) {
@@ -193,7 +195,7 @@ class _StyleValueVisitor extends RecursiveAstVisitor<void> {
       return false;
     }
 
-    return _colorPalettes.any((name) => _isFlutterType(palette.element, name));
+    return _colorPalettes.any((name) => isFlutterType(palette.element, name));
   }
 
   void _collectStyleReference(Expression node, Element? element) {
@@ -291,7 +293,7 @@ class _StyleValueVisitor extends RecursiveAstVisitor<void> {
 
   bool _isEdgeInsetsCreation(InstanceCreationExpression call) {
     return _edgeInsetsConstructors.contains(call.constructorName.name?.name) &&
-        _isFlutterType(call.constructorName.type.element, 'EdgeInsets');
+        isFlutterType(call.constructorName.type.element, 'EdgeInsets');
   }
 
   bool _isRadiusCreation(InstanceCreationExpression call) {
@@ -315,16 +317,6 @@ class _StyleValueVisitor extends RecursiveAstVisitor<void> {
     String? constructorName,
   ) {
     return node.constructorName.name?.name == constructorName &&
-        _isFlutterType(node.constructorName.type.element, typeName);
+        isFlutterType(node.constructorName.type.element, typeName);
   }
-}
-
-bool _isFlutterType(Element? element, String name) {
-  if (element is! InterfaceElement || element.name != name) {
-    return false;
-  }
-
-  final uri = element.library.uri.toString();
-
-  return uri.startsWith('dart:ui') || uri.startsWith('package:flutter/');
 }

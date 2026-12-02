@@ -398,3 +398,61 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 }
 ```
+
+## avoid_padding_around_scroll_view
+
+Opt-in lint, reported as info.
+
+### Description:
+
+This rule flags a Flutter `Padding` that leads to a vertical scroll view: a `ScrollView` subclass
+(`ListView`, `CustomScrollView`, `GridView`), a `ReorderableListView` or a
+`SingleChildScrollView`. The rule follows the `child` argument, the widgets that a `builder`
+closure returns, the receiver of an extension method that returns `Widget`, both branches of a
+conditional expression and the branches of a `switch` expression.
+
+The rule does not flag:
+
+- a scroll view with `scrollDirection: Axis.horizontal` or `clipBehavior: Clip.none`;
+- a padding literal without horizontal sides, such as `EdgeInsets.only(top: 8)`.
+
+A padding value that is not a literal is flagged, whatever sides it has. A scroll direction that
+is not written as `Axis.horizontal` in the call counts as vertical, also when a subclass sets it.
+
+Check these places in review, because the rule does not see them:
+
+- a scroll view that another widget class builds, or that a variable or a method call returns;
+- a scroll view inside `children`, `body` or another argument;
+- `NestedScrollView`, `AnimatedList` and other widgets that are not in the list above.
+
+### Motivation:
+
+A scroll view clips its content at its own edges. Padding around the scroll view moves these edges
+to the content, so the side shadows of a card are cut off. Padding on the content keeps the edges
+at the sides of the screen.
+
+### Example:
+
+```dart
+// BAD: The scroll view clips the card shadow at the padding.
+Padding( // ← LINT
+  padding: const EdgeInsets.symmetric(horizontal: 16),
+  child: ListView(children: const [ProfileCard()]),
+)
+
+// GOOD: The scroll view has the padding itself.
+ListView(
+  padding: const EdgeInsets.symmetric(horizontal: 16),
+  children: const [ProfileCard()],
+)
+
+// GOOD: The padding stands on the sliver.
+CustomScrollView(
+  slivers: [
+    SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      sliver: SliverList.list(children: const [ProfileCard()]),
+    ),
+  ],
+)
+```

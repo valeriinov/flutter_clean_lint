@@ -1,3 +1,10 @@
+## 1.6.0
+
+- Added the opt-in `avoid_padding_around_scroll_view` lint: flags a `Padding` around a
+  vertical scroll view, except a padding literal without horizontal sides. It follows `child`,
+  `builder`, widget extension methods, conditional and `switch` expressions. It is reported as info and stays off until enabled under
+  `plugins: flutter_clean_lint: diagnostics:`.
+
 ## 1.5.0
 
 - Added the opt-in `avoid_try_catch_in_cubit` lint: flags every `try` statement inside a class
