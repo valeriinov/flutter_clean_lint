@@ -24,31 +24,32 @@ dev_dependencies:
   flutter_clean_lint:
     git:
       url: https://github.com/valeriinov/flutter_clean_lint
-      ref: 1.5.0
+      ref: 1.6.0
 ```
 
 **analysis_options.yaml** - enable the plugin:
 
 ```yaml
 plugins:
-  flutter_clean_lint: ^1.5.0
+  flutter_clean_lint: ^1.6.0
 ```
 
 The rules work through `dart analyze`, `flutter analyze`, and IDE analysis without
 `custom_lint`. `avoid_commented_out_code` and `insert_line_between_sections` are warnings and are
 enabled by default. `order_private_methods_by_usage`, `avoid_doc_comments_on_private_members`,
-`avoid_hardcoded_style_values` and `avoid_try_catch_in_cubit` are lints reported as info and are
-disabled by default; enable them under `diagnostics`:
+`avoid_hardcoded_style_values`, `avoid_try_catch_in_cubit` and `avoid_padding_around_scroll_view`
+are lints reported as info and are disabled by default; enable them under `diagnostics`:
 
 ```yaml
 plugins:
   flutter_clean_lint:
-    version: ^1.5.0
+    version: ^1.6.0
     diagnostics:
       order_private_methods_by_usage: true
       avoid_doc_comments_on_private_members: true
       avoid_hardcoded_style_values: true
       avoid_try_catch_in_cubit: true
+      avoid_padding_around_scroll_view: true
 ```
 
 ## Rules
@@ -59,6 +60,7 @@ plugins:
 - `avoid_doc_comments_on_private_members` (opt-in)
 - `avoid_hardcoded_style_values` (opt-in)
 - `avoid_try_catch_in_cubit` (opt-in)
+- `avoid_padding_around_scroll_view` (opt-in)
 
 ## Commands
 
