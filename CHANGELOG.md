@@ -1,3 +1,9 @@
+## 1.7.0
+
+- Moved to `analyzer` 14.7.0 and `analysis_server_plugin` 0.3.26: Dart 3.14
+  loads the plugin only with `analysis_server_plugin` 0.3.21 or later. The
+  minimum Dart SDK is 3.13.0.
+
 ## 1.6.0
 
 - Added the opt-in `avoid_padding_around_scroll_view` lint: flags a `Padding` around a
