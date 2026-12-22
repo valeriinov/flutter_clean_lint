@@ -456,3 +456,73 @@ CustomScrollView(
   ],
 )
 ```
+
+## avoid_banned_layer_imports
+
+Opt-in lint, reported as info.
+
+### Description:
+
+This rule flags an `import` or `export` directive that the layer of the file does not allow. It
+reads `package:` and relative URIs. The project declares its layers under
+`flutter_clean_lint: layers:` in the `analysis_options.yaml` of the package root. The rule reports
+nothing without this section. It does not follow `include:`.
+
+Each entry of `layers` is a layer with these keys:
+
+- `path` (required): a folder or a file, relative to the package root. A file belongs to the layer
+  with the longest path that holds it. An import of a package file outside every layer is flagged.
+- `can_import`: the layers that this layer can import. A layer always imports its own files, except
+  the files of a closed folder. The rule does not check a layer without this key.
+- `allowed_packages`: a closed list of packages for this layer. `dart:io`, `dart:ui`, `dart:ffi`
+  and `dart:js_interop` count as packages. Every other `dart:` library is free. The packages in
+  `own_packages` of the layer are allowed too.
+- `own_packages`: packages that only the layers that name them can import. A layer without
+  `can_import` can name a package too.
+- `closed_folders`: a list of name endings. Each direct child folder of the layer path is closed.
+  Each nested folder with such an ending is closed too. Only the files inside a closed folder can
+  import its files.
+
+An entry of a package list is a package name (`dio`), a library of a package
+(`flutter/foundation.dart`) or a `dart:` library (`dart:io`).
+
+The rule reports nothing for a URI that does not resolve.
+
+### Motivation:
+
+Layers keep a project easy to change only while the dependencies keep one direction. A review can
+miss one import. The rule shows it in the editor and in `dart analyze`.
+
+### Example:
+
+```yaml
+flutter_clean_lint:
+  layers:
+    domain:
+      path: lib/domain
+      can_import: []
+      allowed_packages: [meta]
+    data:
+      path: lib/data
+      can_import: [domain]
+      own_packages: [dio]
+    ui:
+      path: lib/ui
+      can_import: [domain]
+      closed_folders: [_flow]
+```
+
+```dart
+// lib/ui/profile/profile_view.dart
+
+// BAD: `ui` can't import `data`, and `dio` belongs to `data`.
+import 'package:app/data/profile_source.dart'; // ← LINT
+import 'package:dio/dio.dart'; // ← LINT
+
+// BAD: `auth_flow` is closed to the files outside it.
+import '../auth_flow/code_view.dart'; // ← LINT
+
+// GOOD: `ui` imports `domain` and its own folder.
+import 'package:app/domain/profile.dart';
+import 'profile_header.dart';
+```
