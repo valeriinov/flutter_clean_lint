@@ -1,3 +1,11 @@
+## 1.8.0
+
+- Added the opt-in `avoid_banned_layer_imports` lint: flags an `import` or `export` that the layer
+  of the file does not allow. The project declares its layers under `flutter_clean_lint: layers:`
+  in `analysis_options.yaml`. It is reported as info and stays off until enabled under
+  `plugins: flutter_clean_lint: diagnostics:`.
+- Added the `path` and `yaml` dependencies.
+
 ## 1.7.0
 
 - Moved to `analyzer` 14.7.0 and `analysis_server_plugin` 0.3.26: Dart 3.14

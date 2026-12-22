@@ -1,6 +1,6 @@
 name: flutter_clean_lint
 description: "Custom lints for Flutter"
-version: 1.7.0
+version: 1.8.0
 
 environment:
   sdk: '>=3.13.0 <4.0.0'
