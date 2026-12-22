@@ -24,32 +24,34 @@ dev_dependencies:
   flutter_clean_lint:
     git:
       url: https://github.com/valeriinov/flutter_clean_lint
-      ref: 1.7.0
+      ref: 1.8.0
 ```
 
 **analysis_options.yaml** - enable the plugin:
 
 ```yaml
 plugins:
-  flutter_clean_lint: ^1.7.0
+  flutter_clean_lint: ^1.8.0
 ```
 
 The rules work through `dart analyze`, `flutter analyze`, and IDE analysis without
 `custom_lint`. `avoid_commented_out_code` and `insert_line_between_sections` are warnings and are
 enabled by default. `order_private_methods_by_usage`, `avoid_doc_comments_on_private_members`,
-`avoid_hardcoded_style_values`, `avoid_try_catch_in_cubit` and `avoid_padding_around_scroll_view`
-are lints reported as info and are disabled by default; enable them under `diagnostics`:
+`avoid_hardcoded_style_values`, `avoid_try_catch_in_cubit`, `avoid_padding_around_scroll_view` and
+`avoid_banned_layer_imports` are lints reported as info and are disabled by default; enable them
+under `diagnostics`:
 
 ```yaml
 plugins:
   flutter_clean_lint:
-    version: ^1.7.0
+    version: ^1.8.0
     diagnostics:
       order_private_methods_by_usage: true
       avoid_doc_comments_on_private_members: true
       avoid_hardcoded_style_values: true
       avoid_try_catch_in_cubit: true
       avoid_padding_around_scroll_view: true
+      avoid_banned_layer_imports: true
 ```
 
 ## Rules
@@ -61,6 +63,28 @@ plugins:
 - `avoid_hardcoded_style_values` (opt-in)
 - `avoid_try_catch_in_cubit` (opt-in)
 - `avoid_padding_around_scroll_view` (opt-in)
+- `avoid_banned_layer_imports` (opt-in)
+
+`avoid_banned_layer_imports` reads the layers from the `analysis_options.yaml` in the package root:
+
+```yaml
+flutter_clean_lint:
+  layers:
+    domain:
+      path: lib/domain
+      can_import: []
+      allowed_packages: [meta]
+    data:
+      path: lib/data
+      can_import: [domain]
+      own_packages: [dio]
+    ui:
+      path: lib/ui
+      can_import: [domain]
+      closed_folders: [_flow]
+```
+
+[RULES.md](RULES.md#avoid_banned_layer_imports) describes each key.
 
 ## Commands
 

@@ -2,6 +2,7 @@ import 'package:analysis_server_plugin/plugin.dart';
 import 'package:analysis_server_plugin/registry.dart';
 
 import 'src/plugin_name.dart';
+import 'src/rules/avoid_banned_layer_imports.dart';
 import 'src/rules/avoid_commented_out_code.dart';
 import 'src/rules/avoid_doc_comments_on_private_members.dart';
 import 'src/rules/avoid_hardcoded_style_values.dart';
@@ -25,5 +26,6 @@ class FlutterCleanLintPlugin extends Plugin {
     registry.registerLintRule(AvoidHardcodedStyleValues());
     registry.registerLintRule(AvoidTryCatchInCubit());
     registry.registerLintRule(AvoidPaddingAroundScrollView());
+    registry.registerLintRule(AvoidBannedLayerImports());
   }
 }
