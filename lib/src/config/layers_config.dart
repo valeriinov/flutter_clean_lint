@@ -1,4 +1,5 @@
 import 'package:analyzer/file_system/file_system.dart';
+import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 /// The layers that a project declares in `flutter_clean_lint: layers:`.
@@ -29,6 +30,7 @@ class LayersConfig {
   /// Reads the `analysis_options.yaml` of the package [root].
   ///
   /// The result has no layers when the file or the section is missing.
+  /// A file with a YAML error gives the layers of its last correct content.
   static LayersConfig of(Folder root) {
     final file = root.getFile('analysis_options.yaml');
 
@@ -44,10 +46,18 @@ class LayersConfig {
       return cached.$2;
     }
 
-    final config = LayersConfig._parse(content);
+    final config = _tryParse(content) ?? cached?.$2 ?? LayersConfig._(const []);
     _cache[file.path] = (content, config);
 
     return config;
+  }
+
+  static LayersConfig? _tryParse(String content) {
+    try {
+      return LayersConfig._parse(content);
+    } on YamlException {
+      return null;
+    }
   }
 
   /// The layer with the longest path that holds [file].
@@ -95,13 +105,13 @@ class Layer {
   final Set<String>? closedFolders;
 
   Layer._fromYaml(this.name, YamlMap yaml)
-    : path = '${yaml['path'] ?? ''}',
-      ownPackages = _tryStrings(yaml['own_packages']) ?? const {},
-      canImport = _tryStrings(yaml['can_import']),
-      allowedPackages = _tryStrings(yaml['allowed_packages']),
-      closedFolders = _tryStrings(yaml['closed_folders']);
+    : path = p.posix.normalize('${yaml['path'] ?? ''}'),
+      ownPackages = _tryStrings(yaml, 'own_packages') ?? const {},
+      canImport = _tryStrings(yaml, 'can_import'),
+      allowedPackages = _tryStrings(yaml, 'allowed_packages'),
+      closedFolders = _tryStrings(yaml, 'closed_folders');
 
-  /// Whether [allowedPackages] does not have the library of [uri].
+  /// Whether the closed list of packages forbids the library of [uri].
   bool leavesOut(String uri) {
     final allowed = allowedPackages;
 
@@ -136,13 +146,22 @@ class Layer {
     ];
   }
 
-  static Set<String>? _tryStrings(Object? list) =>
-      list is YamlList ? list.map((item) => '$item').toSet() : null;
+  static Set<String>? _tryStrings(YamlMap yaml, String key) {
+    if (!yaml.containsKey(key)) {
+      return null;
+    }
+
+    return switch (yaml[key]) {
+      null => const {},
+      final YamlList list => list.map((item) => '$item').toSet(),
+      final value => {'$value'},
+    };
+  }
 
   bool _holds(String file) => file == path || file.startsWith('$path/');
 }
 
-// Only these `dart:` libraries tie a file to a platform or to the engine.
+// The `dart:` libraries that a package list covers.
 const _platformLibraries = {
   'dart:ffi',
   'dart:io',

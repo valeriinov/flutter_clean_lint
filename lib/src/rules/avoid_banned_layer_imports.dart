@@ -5,6 +5,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
+import 'package:analyzer/source/source.dart';
+import 'package:analyzer/workspace/workspace.dart';
 import 'package:path/path.dart' as p;
 
 import '../config/layers_config.dart';
@@ -14,13 +16,12 @@ import '../config/layers_config.dart';
 /// The project declares its layers in `analysis_options.yaml`.
 class AvoidBannedLayerImports extends AnalysisRule {
   static const _name = 'avoid_banned_layer_imports';
-  static const _description = "The layer '{0}' can't import {1}.";
-  static const _correction =
-      'Move the file to a place both sides may import, or pass the value in.';
+  static const _description =
+      'Avoid an import or an export that the layer of the file forbids.';
   static const code = LintCode(
     _name,
-    _description,
-    correctionMessage: _correction,
+    "The layer '{0}' can't import {1}.",
+    correctionMessage: '{2}',
   );
 
   AvoidBannedLayerImports() : super(name: _name, description: _description);
@@ -33,12 +34,13 @@ class AvoidBannedLayerImports extends AnalysisRule {
     RuleVisitorRegistry registry,
     RuleContext context,
   ) {
-    final root = context.package?.root;
+    final package = context.package;
 
-    if (root == null) {
+    if (package == null) {
       return;
     }
 
+    final root = package.root;
     final config = LayersConfig.of(root);
     final file = _relativePosixPath(context.definingUnit.file.path, root.path);
     final layer = config.layerOf(file);
@@ -48,19 +50,24 @@ class AvoidBannedLayerImports extends AnalysisRule {
       return;
     }
 
-    final visitor = _Visitor(this, config, layer, canImport, file, root.path);
+    final visitor = _Visitor(this, config, layer, canImport, file, package);
     registry.addImportDirective(this, visitor);
     registry.addExportDirective(this, visitor);
   }
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
+  static const _fileCorrection =
+      'Move the file to a place both sides may import, or pass the value in.';
+  static const _packageCorrection =
+      'Call the package from a layer that may import it.';
+
   final AvoidBannedLayerImports _rule;
   final LayersConfig _config;
   final Layer _layer;
   final Set<String> _canImport;
   final String _file;
-  final String _root;
+  final WorkspacePackage _package;
 
   _Visitor(
     this._rule,
@@ -68,31 +75,41 @@ class _Visitor extends SimpleAstVisitor<void> {
     this._layer,
     this._canImport,
     this._file,
-    this._root,
+    this._package,
   );
 
   @override
-  void visitImportDirective(ImportDirective node) =>
-      _check(node.uri, node.libraryImport?.importedLibrary?.firstFragment);
+  void visitImportDirective(ImportDirective node) {
+    _check(node.uri, node.libraryImport?.importedLibrary?.firstFragment.source);
+    _checkBranches(node.configurations);
+  }
 
   @override
-  void visitExportDirective(ExportDirective node) =>
-      _check(node.uri, node.libraryExport?.exportedLibrary?.firstFragment);
+  void visitExportDirective(ExportDirective node) {
+    _check(node.uri, node.libraryExport?.exportedLibrary?.firstFragment.source);
+    _checkBranches(node.configurations);
+  }
 
-  void _check(StringLiteral uri, LibraryFragment? fragment) {
-    if (fragment == null) {
+  void _checkBranches(List<Configuration> branches) {
+    for (final Configuration(:uri, :resolvedUri) in branches) {
+      if (resolvedUri case DirectiveUriWithSource(:final source)) {
+        _check(uri, source);
+      }
+    }
+  }
+
+  void _check(StringLiteral uri, Source? source) {
+    if (source == null) {
       return;
     }
 
-    final path = fragment.source.fullName;
-
-    if (!p.isWithin(_root, path)) {
+    if (!_package.contains(source)) {
       _checkPackage(uri);
 
       return;
     }
 
-    _checkFile(uri, _relativePosixPath(path, _root));
+    _checkFile(uri, _relativePosixPath(source.fullName, _package.root.path));
   }
 
   void _checkPackage(StringLiteral uri) {
@@ -100,21 +117,24 @@ class _Visitor extends SimpleAstVisitor<void> {
     final owners = _config.ownersOf(value);
 
     if (owners.isNotEmpty && !owners.contains(_layer.name)) {
-      _report(uri, "'$value': it belongs to ${owners.join(', ')}");
+      _reportPackage(uri, "'$value': it belongs to ${owners.join(', ')}");
 
       return;
     }
 
     if (_layer.leavesOut(value)) {
-      _report(uri, "'$value'");
+      _reportPackage(uri, "'$value': it is not in allowed_packages");
     }
   }
+
+  void _reportPackage(StringLiteral uri, String banned) =>
+      _report(uri, banned, _packageCorrection);
 
   void _checkFile(StringLiteral uri, String target) {
     final targetLayer = _config.layerOf(target);
 
     if (targetLayer == null) {
-      _report(uri, "'$target', a file outside the layers");
+      _reportFile(uri, "'$target', a file outside the layers");
 
       return;
     }
@@ -126,7 +146,7 @@ class _Visitor extends SimpleAstVisitor<void> {
     }
 
     if (!_canImport.contains(targetLayer.name)) {
-      _report(uri, "the layer '${targetLayer.name}'");
+      _reportFile(uri, "the layer '${targetLayer.name}'");
     }
   }
 
@@ -140,11 +160,14 @@ class _Visitor extends SimpleAstVisitor<void> {
     }
 
     final name = p.posix.relative(closed.first, from: _layer.path);
-    _report(uri, "the folder '$name'");
+    _reportFile(uri, "the folder '$name': only its own files can import it");
   }
 
-  void _report(StringLiteral uri, String banned) {
-    _rule.reportAtNode(uri, arguments: [_layer.name, banned]);
+  void _reportFile(StringLiteral uri, String banned) =>
+      _report(uri, banned, _fileCorrection);
+
+  void _report(StringLiteral uri, String banned, String correction) {
+    _rule.reportAtNode(uri, arguments: [_layer.name, banned, correction]);
   }
 }
 
