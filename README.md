@@ -12,8 +12,8 @@ packages, helping you enforce project-specific standards and practices.
 
 ## Requirements
 
-- Dart 3.11+
-- Flutter 3.41+
+- Dart 3.13+
+- Flutter 3.47+
 
 ## Setup
 

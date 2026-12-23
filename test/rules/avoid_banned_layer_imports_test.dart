@@ -1,6 +1,7 @@
 // ignore_for_file: non_constant_identifier_names
 
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
+import 'package:analyzer_testing/package_config_file_builder.dart';
 import 'package:flutter_clean_lint/src/rules/avoid_banned_layer_imports.dart';
 import 'package:test_reflective_loader/test_reflective_loader.dart';
 
@@ -38,7 +39,26 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
       ],
       {"'package:test/data/source.dart'": "the layer 'data'"},
       layer: 'ui',
+      correction: 'Move the file',
     );
+  }
+
+  Future<void> test_canImport_should_checkEachBranch() async {
+    _writeLayers(_basicLayers);
+    _addLibFiles(['ui/stub.dart', 'domain/user.dart', 'data/source.dart']);
+
+    for (final directive in ['import', 'export']) {
+      await _assertFindings(
+        'ui/screen_$directive.dart',
+        [
+          "$directive 'stub.dart'",
+          "    if (dart.library.io) '../data/source.dart'",
+          "    if (dart.library.html) '../domain/user.dart';",
+        ],
+        {"'../data/source.dart'": "the layer 'data'"},
+        layer: 'ui',
+      );
+    }
   }
 
   Future<void> test_canImport_should_skipLayerWithoutTheKey() async {
@@ -139,9 +159,46 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
         "import 'package:meta_kit/meta_kit.dart';",
         "import 'package:dio/dio.dart';",
       ],
-      {"'package:dio/dio.dart'": "'package:dio/dio.dart'"},
+      {
+        "'package:dio/dio.dart'":
+            "'package:dio/dio.dart': it is not in allowed_packages",
+      },
       layer: 'domain',
+      correction: 'Call the package',
     );
+  }
+
+  Future<void> test_path_should_reportNestedPackageThatIsALayer() async {
+    _addNestedPackage('kit');
+    _writeLayers('''
+    ui:
+      path: lib/ui
+      can_import: []
+    kit:
+      path: packages/kit/lib
+''');
+
+    await _assertFindings(
+      'ui/screen.dart',
+      ["import 'package:kit/kit.dart';"],
+      {"'package:kit/kit.dart'": "the layer 'kit'"},
+      layer: 'ui',
+      correction: 'Move the file',
+    );
+  }
+
+  Future<void> test_allowedPackages_should_matchPackageInsideTheRoot() async {
+    _addNestedPackage('kit');
+    _writeLayers('''
+    ui:
+      path: lib/ui
+      can_import: []
+      allowed_packages: [kit]
+''');
+
+    await _assertFindings('ui/screen.dart', [
+      "import 'package:kit/kit.dart';",
+    ], {});
   }
 
   Future<void> test_allowedPackages_should_matchLibraryEntry() async {
@@ -153,7 +210,10 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
         "import 'package:flutter/foundation.dart';",
         "import 'package:flutter/widgets.dart';",
       ],
-      {"'package:flutter/widgets.dart'": "'package:flutter/widgets.dart'"},
+      {
+        "'package:flutter/widgets.dart'":
+            "'package:flutter/widgets.dart': it is not in allowed_packages",
+      },
       layer: 'domain',
     );
   }
@@ -165,7 +225,7 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
     await _assertFindings(
       'domain/user.dart',
       ["import 'dart:async';", "import 'dart:io';"],
-      {"'dart:io'": "'dart:io'"},
+      {"'dart:io'": "'dart:io': it is not in allowed_packages"},
       layer: 'domain',
     );
   }
@@ -196,7 +256,10 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
         "import 'package:dio/dio.dart';",
         "import 'package:meta_kit/meta_kit.dart';",
       ],
-      {"'package:meta_kit/meta_kit.dart'": "'package:meta_kit/meta_kit.dart'"},
+      {
+        "'package:meta_kit/meta_kit.dart'":
+            "'package:meta_kit/meta_kit.dart': it is not in allowed_packages",
+      },
       layer: 'data',
     );
   }
@@ -219,9 +282,41 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
         "import 'package:test/ui/profile/header.dart';",
         "import 'package:test/ui/button.dart';",
       ],
-      {"'package:test/ui/profile/header.dart'": "the folder 'profile'"},
+      {
+        "'package:test/ui/profile/header.dart'":
+            "the folder 'profile': only its own files can import it",
+      },
       layer: 'ui',
     );
+  }
+
+  Future<void> test_closedFolders_should_nameTheOuterFolder() async {
+    _writeLayers(_closedLayers);
+    _addLibFiles(['ui/profile/edit_flow/form.dart']);
+
+    await _assertFindings(
+      'ui/settings/view.dart',
+      ["import 'package:test/ui/profile/edit_flow/form.dart';"],
+      {
+        "'package:test/ui/profile/edit_flow/form.dart'":
+            "the folder 'profile': only its own files can import it",
+      },
+      layer: 'ui',
+    );
+  }
+
+  Future<void> test_closedFolders_should_allowAnotherLayer() async {
+    _writeLayers('''
+$_closedLayers
+    router:
+      path: lib/router.dart
+      can_import: [ui]
+''');
+    _addLibFiles(['ui/profile/edit_flow/form.dart']);
+
+    await _assertFindings('router.dart', [
+      "import 'package:test/ui/profile/edit_flow/form.dart';",
+    ], {});
   }
 
   Future<void> test_closedFolders_should_reportNestedFolderWithEnding() async {
@@ -239,7 +334,7 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
       ],
       {
         "'package:test/ui/profile/edit_flow/form.dart'":
-            "the folder 'profile/edit_flow'",
+            "the folder 'profile/edit_flow': only its own files can import it",
       },
       layer: 'ui',
     );
@@ -260,7 +355,10 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
         "import 'form.dart';",
         "import 'package:test/ui/settings/tile.dart';",
       ],
-      {"'package:test/ui/settings/tile.dart'": "the folder 'settings'"},
+      {
+        "'package:test/ui/settings/tile.dart'":
+            "the folder 'settings': only its own files can import it",
+      },
       layer: 'ui',
     );
   }
@@ -343,11 +441,22 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
     }
   }
 
+  void _addNestedPackage(String name) {
+    final root = getFolder('$testPackageRootPath/packages/$name');
+
+    newPubspecYamlFile(testPackageRootPath, 'name: test');
+    newFile('${root.path}/lib/$name.dart', '');
+    writeTestPackageConfig2(
+      config: PackageConfigFileBuilder()..add(name: name, rootFolder: root),
+    );
+  }
+
   Future<void> _assertFindings(
     String path,
     List<String> directives,
     Map<String, String> findings, {
     String layer = '',
+    String? correction,
   }) async {
     final file = '$testPackageLibPath/$path';
     final content =
@@ -364,6 +473,7 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
           messageContainsAll: [
             "The layer '$layer' can't import ${finding.value}.",
           ],
+          correctionContains: correction,
         ),
     ]);
   }
