@@ -103,13 +103,15 @@ class _Visitor extends SimpleAstVisitor<void> {
       return;
     }
 
-    if (!_package.contains(source)) {
-      _checkPackage(uri);
+    final file = _relativePosixPath(source.fullName, _package.root.path);
+
+    if (_package.contains(source) || _config.layerOf(file) != null) {
+      _checkFile(uri, file);
 
       return;
     }
 
-    _checkFile(uri, _relativePosixPath(source.fullName, _package.root.path));
+    _checkPackage(uri);
   }
 
   void _checkPackage(StringLiteral uri) {

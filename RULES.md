@@ -472,6 +472,7 @@ Each entry of `layers` is a layer with these keys:
 
 - `path` (required): a folder or a file, relative to the package root. A file belongs to the layer
   with the longest path that holds it. An import of a package file outside every layer is flagged.
+  A folder of a nested package can be a layer. Without a layer, a nested package is a package.
 - `can_import`: the layers that this layer can import. A layer always imports its own files, except
   the files of a closed folder. The rule does not check a layer without this key.
 - `allowed_packages`: a closed list of packages for this layer. `dart:io`, `dart:ui`, `dart:ffi`

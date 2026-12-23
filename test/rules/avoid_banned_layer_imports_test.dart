@@ -168,14 +168,27 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
     );
   }
 
-  Future<void> test_allowedPackages_should_matchPackageInsideTheRoot() async {
-    final root = getFolder('$testPackageRootPath/packages/kit');
+  Future<void> test_path_should_reportNestedPackageThatIsALayer() async {
+    _addNestedPackage('kit');
+    _writeLayers('''
+    ui:
+      path: lib/ui
+      can_import: []
+    kit:
+      path: packages/kit/lib
+''');
 
-    newPubspecYamlFile(testPackageRootPath, 'name: test');
-    newFile('${root.path}/lib/kit.dart', '');
-    writeTestPackageConfig2(
-      config: PackageConfigFileBuilder()..add(name: 'kit', rootFolder: root),
+    await _assertFindings(
+      'ui/screen.dart',
+      ["import 'package:kit/kit.dart';"],
+      {"'package:kit/kit.dart'": "the layer 'kit'"},
+      layer: 'ui',
+      correction: 'Move the file',
     );
+  }
+
+  Future<void> test_allowedPackages_should_matchPackageInsideTheRoot() async {
+    _addNestedPackage('kit');
     _writeLayers('''
     ui:
       path: lib/ui
@@ -426,6 +439,16 @@ $_closedLayers
     for (final path in paths) {
       newFile('$testPackageLibPath/$path', '');
     }
+  }
+
+  void _addNestedPackage(String name) {
+    final root = getFolder('$testPackageRootPath/packages/$name');
+
+    newPubspecYamlFile(testPackageRootPath, 'name: test');
+    newFile('${root.path}/lib/$name.dart', '');
+    writeTestPackageConfig2(
+      config: PackageConfigFileBuilder()..add(name: name, rootFolder: root),
+    );
   }
 
   Future<void> _assertFindings(
