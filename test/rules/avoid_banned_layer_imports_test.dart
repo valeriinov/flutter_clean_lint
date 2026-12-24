@@ -102,6 +102,39 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
     );
   }
 
+  Future<void> test_path_should_takeAListOfFolders() async {
+    _writeLayers('''
+    ui:
+      path: lib/ui
+      can_import: []
+    cards:
+      path: [lib/ui/trip, lib/ui/parcel]
+      can_import: [ui, domain]
+    domain:
+      path: lib/domain
+      can_import: []
+''');
+    _addLibFiles(['domain/trip.dart', 'ui/button.dart', 'ui/parcel/card.dart']);
+
+    await _assertFindings('ui/trip/card.dart', [
+      "import 'package:test/domain/trip.dart';",
+      "import 'package:test/ui/button.dart';",
+      "import 'package:test/ui/parcel/card.dart';",
+    ], {});
+    await _assertFindings(
+      'ui/bar.dart',
+      [
+        "import 'package:test/domain/trip.dart';",
+        "import 'package:test/ui/parcel/card.dart';",
+      ],
+      {
+        "'package:test/domain/trip.dart'": "the layer 'domain'",
+        "'package:test/ui/parcel/card.dart'": "the layer 'cards'",
+      },
+      layer: 'ui',
+    );
+  }
+
   Future<void> test_path_should_reportImportOfFileLayer() async {
     _writeLayers('''
     ui:
@@ -408,6 +441,88 @@ $_closedLayers
       ["import 'package:test/data/source.dart';"],
       {"'package:test/data/source.dart'": "the layer 'data'"},
       layer: 'ui',
+    );
+  }
+
+  Future<void> test_closedFolders_should_countFromEachPath() async {
+    _writeLayers('''
+    screens:
+      path: [lib/screens, lib/ui/sheets, lib/start.dart]
+      can_import: []
+      closed_folders: [_flow]
+''');
+    _addLibFiles([
+      'start.dart',
+      'screens/auth/code_view.dart',
+      'ui/sheets/share/share_view.dart',
+    ]);
+
+    await _assertFindings(
+      'screens/home/home_view.dart',
+      [
+        "import 'package:test/start.dart';",
+        "import 'package:test/screens/auth/code_view.dart';",
+        "import 'package:test/ui/sheets/share/share_view.dart';",
+      ],
+      {
+        "'package:test/screens/auth/code_view.dart'":
+            "the folder 'auth': only its own files can import it",
+        "'package:test/ui/sheets/share/share_view.dart'":
+            "the folder 'share': only its own files can import it",
+      },
+      layer: 'screens',
+    );
+  }
+
+  Future<void> test_closedFolders_should_openFolderThatIsPath() async {
+    _writeLayers('''
+    screens:
+      path: [lib/screens, lib/screens/auth]
+      can_import: []
+      closed_folders: [_flow]
+''');
+    _addLibFiles([
+      'screens/auth/auth_view.dart',
+      'screens/auth/code/view.dart',
+    ]);
+
+    await _assertFindings(
+      'screens/home/home_view.dart',
+      [
+        "import 'package:test/screens/auth/auth_view.dart';",
+        "import 'package:test/screens/auth/code/view.dart';",
+      ],
+      {
+        "'package:test/screens/auth/code/view.dart'":
+            "the folder 'code': only its own files can import it",
+      },
+      layer: 'screens',
+    );
+  }
+
+  Future<void> test_closedFolders_should_openFileThatIsPath() async {
+    _writeLayers('''
+    screens:
+      path: [lib/screens, lib/screens/auth/auth_view.dart]
+      can_import: []
+      closed_folders: [_flow]
+''');
+    _addLibFiles([
+      'screens/auth/auth_view.dart',
+      'screens/auth/code_view.dart',
+    ]);
+
+    await _assertFindings(
+      'screens/home/home_view.dart',
+      [
+        "import 'package:test/screens/auth/auth_view.dart';",
+        "import 'package:test/screens/auth/code_view.dart';",
+      ],
+      {
+        "'package:test/screens/auth/code_view.dart'":
+            "the folder 'auth': only its own files can import it",
+      },
+      layer: 'screens',
     );
   }
 

@@ -470,9 +470,10 @@ The rule reports nothing without this section. It does not follow `include:`.
 
 Each entry of `layers` is a layer with these keys:
 
-- `path` (required): a folder or a file, relative to the package root. A file belongs to the layer
-  with the longest path that holds it. An import of a package file outside every layer is flagged.
-  A folder of a nested package can be a layer. Without a layer, a nested package is a package.
+- `path` (required): a folder or a file, relative to the package root, or a list of them. A file
+  belongs to the layer with the longest path that holds it. A layer inside another layer is thus an
+  exception to its rules. An import of a package file outside every layer is flagged. A folder of a
+  nested package can be a layer. Without a layer, a nested package is a package.
 - `can_import`: the layers that this layer can import. A layer always imports its own files, except
   the files of a closed folder. The rule does not check a layer without this key.
 - `allowed_packages`: a closed list of packages for this layer. `dart:io`, `dart:ui`, `dart:ffi`
@@ -480,7 +481,8 @@ Each entry of `layers` is a layer with these keys:
   `own_packages` of the layer are allowed too.
 - `own_packages`: packages that only the layers that name them can import. A layer without
   `can_import` can name a package too.
-- `closed_folders`: a list of name endings. Each direct child folder of the layer path is closed.
+- `closed_folders`: a list of name endings. Each direct child folder of a layer path is closed.
+  A path inside another path of the same layer opens that folder or that file.
   Each nested folder with such an ending is closed too. Inside the layer, only the files of a
   closed folder can import its files. A layer that has this layer in `can_import` can import them
   too.

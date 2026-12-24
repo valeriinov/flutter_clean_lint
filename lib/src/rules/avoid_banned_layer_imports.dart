@@ -161,7 +161,7 @@ class _Visitor extends SimpleAstVisitor<void> {
       return;
     }
 
-    final name = p.posix.relative(closed.first, from: _layer.path);
+    final name = p.posix.relative(closed.first, from: _layer.pathOf(target));
     _reportFile(uri, "the folder '$name': only its own files can import it");
   }
 
