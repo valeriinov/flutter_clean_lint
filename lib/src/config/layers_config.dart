@@ -62,15 +62,19 @@ class LayersConfig {
 
   /// The layer with the longest path that holds [file].
   Layer? layerOf(String file) {
-    final holders = layers.where((layer) => layer._holds(file));
+    Layer? owner;
+    String ownerPath = '';
 
-    if (holders.isEmpty) {
-      return null;
+    for (final layer in layers) {
+      final path = layer.pathOf(file) ?? '';
+
+      if (path.length > ownerPath.length) {
+        owner = layer;
+        ownerPath = path;
+      }
     }
 
-    return holders.reduce(
-      (best, layer) => layer.path.length > best.path.length ? layer : best,
-    );
+    return owner;
   }
 
   /// The names of the layers that list the package of [uri] as their own.
@@ -85,10 +89,10 @@ class Layer {
   /// The name of the entry in the file.
   final String name;
 
-  /// The folder or the file of the layer, relative to the package root.
+  /// The folders and the files of the layer, relative to the package root.
   ///
-  /// A layer with an empty path holds no file.
-  final String path;
+  /// A layer without a path holds no file.
+  final Set<String> paths;
 
   /// The packages that only their owner layers can import.
   final Set<String> ownPackages;
@@ -105,11 +109,29 @@ class Layer {
   final Set<String>? closedFolders;
 
   Layer._fromYaml(this.name, YamlMap yaml)
-    : path = p.posix.normalize('${yaml['path'] ?? ''}'),
+    : paths = {
+        for (final path in _tryStrings(yaml, 'path') ?? const <String>{})
+          p.posix.normalize(path),
+      },
       ownPackages = _tryStrings(yaml, 'own_packages') ?? const {},
       canImport = _tryStrings(yaml, 'can_import'),
       allowedPackages = _tryStrings(yaml, 'allowed_packages'),
       closedFolders = _tryStrings(yaml, 'closed_folders');
+
+  /// The longest path of this layer that holds [file], `null` for none.
+  String? pathOf(String file) {
+    final holders = paths.where(
+      (path) => file == path || file.startsWith('$path/'),
+    );
+
+    if (holders.isEmpty) {
+      return null;
+    }
+
+    return holders.reduce(
+      (best, path) => path.length > best.length ? path : best,
+    );
+  }
 
   /// Whether the closed list of packages forbids the library of [uri].
   bool leavesOut(String uri) {
@@ -128,12 +150,13 @@ class Layer {
 
   /// The closed folders of this layer that hold [file], the outer one first.
   ///
-  /// The list has each child folder of [path].
+  /// The list has each child folder of the path that holds [file].
   /// It also has each folder with a suffix from [closedFolders].
   List<String> closedFoldersOf(String file) {
     final suffixes = closedFolders;
+    final path = pathOf(file);
 
-    if (suffixes == null) {
+    if (suffixes == null || path == null || path == file) {
       return const [];
     }
 
@@ -157,8 +180,6 @@ class Layer {
       final value => {'$value'},
     };
   }
-
-  bool _holds(String file) => file == path || file.startsWith('$path/');
 }
 
 // The `dart:` libraries that a package list covers.

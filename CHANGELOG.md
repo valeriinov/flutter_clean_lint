@@ -1,3 +1,8 @@
+## 1.9.0
+
+- `avoid_banned_layer_imports`: `path` of a layer takes a list of folders and files, so one layer
+  can hold several folders of another layer.
+
 ## 1.8.0
 
 - Added the opt-in `avoid_banned_layer_imports` lint: flags an `import` or `export` that the layer
