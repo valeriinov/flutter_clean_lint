@@ -482,7 +482,7 @@ Each entry of `layers` is a layer with these keys:
 - `own_packages`: packages that only the layers that name them can import. A layer without
   `can_import` can name a package too.
 - `closed_folders`: a list of name endings. Each direct child folder of a layer path is closed.
-  A path inside another path of the same layer opens that folder.
+  A path inside another path of the same layer opens that folder or that file.
   Each nested folder with such an ending is closed too. Inside the layer, only the files of a
   closed folder can import its files. A layer that has this layer in `can_import` can import them
   too.

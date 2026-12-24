@@ -60,6 +60,15 @@ void main() {
       expect(config.layerOf('lib/ui/bar/trip_bar.dart')?.name, 'cards');
       expect(config.layerOf('lib/ui/bar/app_bar.dart')?.name, 'ui');
     });
+
+    test('compares only the paths that hold the file', () {
+      final config = _parse(
+        '{ui: {path: [lib/ui, lib/ui/trip/parts]}, cards: {path: lib/ui/trip}}',
+      );
+
+      expect(config.layerOf('lib/ui/trip/card.dart')?.name, 'cards');
+      expect(config.layerOf('lib/ui/trip/parts/tile.dart')?.name, 'ui');
+    });
   });
 
   group('LayersConfig.ownersOf', () {

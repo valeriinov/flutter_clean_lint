@@ -500,6 +500,32 @@ $_closedLayers
     );
   }
 
+  Future<void> test_closedFolders_should_openFileThatIsPath() async {
+    _writeLayers('''
+    screens:
+      path: [lib/screens, lib/screens/auth/auth_view.dart]
+      can_import: []
+      closed_folders: [_flow]
+''');
+    _addLibFiles([
+      'screens/auth/auth_view.dart',
+      'screens/auth/code_view.dart',
+    ]);
+
+    await _assertFindings(
+      'screens/home/home_view.dart',
+      [
+        "import 'package:test/screens/auth/auth_view.dart';",
+        "import 'package:test/screens/auth/code_view.dart';",
+      ],
+      {
+        "'package:test/screens/auth/code_view.dart'":
+            "the folder 'auth': only its own files can import it",
+      },
+      layer: 'screens',
+    );
+  }
+
   Future<void> test_noSection_should_notReportDiagnostics() async {
     _addLibFiles(['data/source.dart']);
 
