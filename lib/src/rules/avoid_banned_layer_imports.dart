@@ -58,7 +58,8 @@ class AvoidBannedLayerImports extends AnalysisRule {
 
 class _Visitor extends SimpleAstVisitor<void> {
   static const _fileCorrection =
-      'Move the file to a place both sides may import, or pass the value in.';
+      'Pass the value or a callback in. If the import is right and both files '
+      'lie in the right place, give one of them a layer of its own.';
   static const _packageCorrection =
       'Call the package from a layer that may import it.';
 
