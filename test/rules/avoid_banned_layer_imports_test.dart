@@ -39,7 +39,7 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
       ],
       {"'package:test/data/source.dart'": "the layer 'data'"},
       layer: 'ui',
-      correction: 'Move the file',
+      correction: 'give one of them a layer of its own',
     );
   }
 
@@ -216,7 +216,7 @@ class AvoidBannedLayerImportsTest extends AnalysisRuleTest {
       ["import 'package:kit/kit.dart';"],
       {"'package:kit/kit.dart'": "the layer 'kit'"},
       layer: 'ui',
-      correction: 'Move the file',
+      correction: 'give one of them a layer of its own',
     );
   }
 

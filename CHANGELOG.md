@@ -1,3 +1,8 @@
+## 1.9.1
+
+- `avoid_banned_layer_imports`: the advice of a finding asks to pass the value or a callback in. When
+  the import and the place of both files are right, it asks to give one of them a layer of its own.
+
 ## 1.9.0
 
 - `avoid_banned_layer_imports`: `path` of a layer takes a list of folders and files, so one layer

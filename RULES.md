@@ -495,6 +495,10 @@ An entry of a package list is a package name (`dio`), a library of a package
 The rule checks an import of a missing file by its path. It reports nothing for a package that the
 project does not have.
 
+A finding does not ask to move the file. First check the import: a value or a callback often
+replaces it. Then check the place of both files. When the import and both places are right, give
+one of the files a layer of its own. `path` of a layer can be a single file.
+
 ### Motivation:
 
 Layers keep a project easy to change only while the dependencies keep one direction. A review can
